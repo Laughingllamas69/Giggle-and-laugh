@@ -208,6 +208,73 @@ def validate_chat_attachment(filename: str, content_type: str, data: bytes) -> s
     return expected_type
 
 
+def validate_screen_time_screenshot(
+    filename: str, content_type: str, data: bytes
+) -> str:
+    """Validate a screen-time proof image using its extension, type, and signature."""
+    if not data:
+        raise ValueError("Choose a screenshot before submitting.")
+    if len(data) > 5 * 1024 * 1024:
+        raise ValueError("Screenshots must be 5 MB or smaller.")
+    extension = os.path.splitext(filename.replace("\\", "/"))[1].casefold()
+    allowed_types = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+    }
+    expected_type = allowed_types.get(extension)
+    if expected_type is None or content_type != expected_type:
+        raise ValueError("Upload a PNG, JPG, or WebP screenshot.")
+    if extension == ".png" and not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("The file contents do not match a PNG image.")
+    if extension in {".jpg", ".jpeg"} and not data.startswith(b"\xff\xd8\xff"):
+        raise ValueError("The file contents do not match a JPEG image.")
+    if extension == ".webp" and not (
+        data.startswith(b"RIFF") and data[8:12] == b"WEBP"
+    ):
+        raise ValueError("The file contents do not match a WebP image.")
+    return expected_type
+
+
+def build_screen_time_leaderboard(
+    submissions: Sequence[dict[str, object]],
+) -> list[dict[str, object]]:
+    """Rank weekly user averages from lowest to highest screen time."""
+    users: dict[str, list[int]] = {}
+    for submission in submissions:
+        user_id = submission.get("user_id")
+        minutes = submission.get("screen_time_minutes")
+        if (
+            not isinstance(user_id, str)
+            or not user_id
+            or not isinstance(minutes, int)
+            or isinstance(minutes, bool)
+            or not 1 <= minutes <= 1440
+        ):
+            raise ValueError("Each submission needs a user ID and 1–1440 screen-time minutes.")
+        users.setdefault(user_id, []).append(minutes)
+
+    ranked_users = sorted(
+        users.items(),
+        key=lambda item: (
+            sum(item[1]) / len(item[1]),
+            -len(item[1]),
+            item[0],
+        ),
+    )
+    return [
+        {
+            "rank": rank,
+            "user_id": user_id,
+            "average_minutes": sum(minutes) / len(minutes),
+            "submission_count": len(minutes),
+            "points_awarded": 101 - rank if rank <= 100 else 0,
+        }
+        for rank, (user_id, minutes) in enumerate(ranked_users, start=1)
+    ]
+
+
 def build_rps_leaderboard(rounds: Sequence[dict[str, object]]) -> list[dict[str, str | int]]:
     """Aggregate stored RPS round outcomes by player."""
     players: dict[str, dict[str, int]] = {}
@@ -255,3 +322,33 @@ def get_profile_badges(points: int, streak: int, games_played: int) -> list[str]
     if points >= 100:
         badges.append("Community regular")
     return badges
+
+
+def calculate_points_balance(
+    activity_events: Sequence[dict[str, object]],
+    redemptions: Sequence[dict[str, object]],
+) -> dict[str, int]:
+    """Summarize earned, spent, and available reward points."""
+    points_earned = 0
+    for event in activity_events:
+        points = event.get("points", 0)
+        if not isinstance(points, int) or isinstance(points, bool) or points < 0:
+            raise ValueError("Activity points must be non-negative integers.")
+        points_earned += points
+
+    points_redeemed = 0
+    for redemption in redemptions:
+        points_cost = redemption.get("points_cost", 0)
+        if (
+            not isinstance(points_cost, int)
+            or isinstance(points_cost, bool)
+            or points_cost < 0
+        ):
+            raise ValueError("Redemption costs must be non-negative integers.")
+        points_redeemed += points_cost
+
+    return {
+        "points_earned": points_earned,
+        "points_redeemed": points_redeemed,
+        "points_available": max(0, points_earned - points_redeemed),
+    }

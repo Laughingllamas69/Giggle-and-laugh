@@ -20,9 +20,9 @@ Without Supabase secrets, the app starts in session-only mode. On the welcome sc
 
 ## Configure Supabase
 
-Follow [`DATABASE_SETUP.md`](DATABASE_SETUP.md). Run `supabase_schema.sql` in the Supabase SQL Editor before adding the secrets. Re-run it on an existing project to add the mood-label column, shared chat table, and private chat-attachment bucket. Add the college counseling center name and verified phone number as `COUNSELING_CENTER_NAME` and `COUNSELING_CENTER_PHONE` secrets. The app checks for all required tables at startup; if the schema is incomplete, its shared database features remain unavailable.
+Follow [`DATABASE_SETUP.md`](DATABASE_SETUP.md). Run `supabase_schema.sql` in the Supabase SQL Editor before adding the secrets. Re-run it on an existing project to add the mood-label column, shared chat table, private chat-attachment and screen-time evidence buckets, screen-time leaderboard/reward function, daily login rewards, transactional point redemption, and hobby coach tables. Add `OPENAI_API_KEY` and, optionally, `OPENAI_MODEL` to enable hobby coaching; users are told their coaching messages are sent to the configured OpenAI model. Add the college counseling center name and verified phone number as `COUNSELING_CENTER_NAME` and `COUNSELING_CENTER_PHONE` secrets. The app checks for all required tables at startup; if the schema is incomplete, its shared database features remain unavailable.
 
-Never commit the Supabase service-role key. For local development, place secrets in `.streamlit/secrets.toml`, which should remain untracked. In Streamlit Community Cloud, add the same values in the app's **Settings > Secrets**.
+Never commit the Supabase service-role key or OpenAI API key. For local development, place secrets in `.streamlit/secrets.toml`, which should remain untracked. In Streamlit Community Cloud, add the same values in the app's **Settings > Secrets**.
 
 ## Run tests
 
