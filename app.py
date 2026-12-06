@@ -55,7 +55,7 @@ SUPABASE_SCREEN_TIME_BUCKET = config_value(
     "SUPABASE_SCREEN_TIME_BUCKET", "screen-time-evidence"
 )
 GEMINI_API_KEY = config_value("GEMINI_API_KEY", "")
-GEMINI_MODEL = config_value("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = config_value("GEMINI_MODEL", "gemini-3.5-flash-lite")
 APP_ADMIN_PASSWORD = config_value("APP_ADMIN_PASSWORD", "")
 COUNSELING_CENTER_NAME = config_value("COUNSELING_CENTER_NAME", "")
 COUNSELING_CENTER_PHONE = config_value("COUNSELING_CENTER_PHONE", "")
