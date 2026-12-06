@@ -352,3 +352,29 @@ def calculate_points_balance(
         "points_redeemed": points_redeemed,
         "points_available": max(0, points_earned - points_redeemed),
     }
+
+
+def extract_gemini_reply(response: object) -> str:
+    """Extract text parts from a Gemini generateContent response."""
+    if not isinstance(response, dict):
+        raise ValueError("Gemini response must be an object.")
+    candidates = response.get("candidates")
+    if not isinstance(candidates, list) or not candidates:
+        raise ValueError("Gemini response has no candidates.")
+    candidate = candidates[0]
+    if not isinstance(candidate, dict):
+        raise ValueError("Gemini candidate must be an object.")
+    content = candidate.get("content")
+    if not isinstance(content, dict):
+        raise ValueError("Gemini candidate has no content.")
+    parts = content.get("parts")
+    if not isinstance(parts, list):
+        raise ValueError("Gemini candidate has no text parts.")
+    text = "".join(
+        part["text"]
+        for part in parts
+        if isinstance(part, dict) and isinstance(part.get("text"), str)
+    ).strip()
+    if not text:
+        raise ValueError("Gemini response has no text.")
+    return text

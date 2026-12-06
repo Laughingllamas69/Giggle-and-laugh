@@ -10,6 +10,8 @@ The app uses Supabase Postgres for mood history, profiles, activity/streaks, com
 
 Re-run the schema on existing projects to add the `mood_label` column used by meme-based mood check-ins, the Mood Garden, and the Sad/Hopeless support threshold, as well as the newer community chat, screen-time, point rewards, and hobby coach tables and buckets.
 
+If the app reports `get_screen_time_leaderboard` with an ambiguous `user_id` error, use the latest `supabase_schema.sql` from this project and run the entire script again in the SQL Editor for the project configured by `SUPABASE_URL`. The function now explicitly resolves PL/pgSQL column/variable name conflicts. After the query succeeds, reboot the Streamlit app.
+
 ## Configure Streamlit Community Cloud
 
 Open the deployed app's **Settings > Secrets** and add:
@@ -20,8 +22,8 @@ SUPABASE_SERVICE_ROLE_KEY = "<service-role-key>"
 SUPABASE_MEME_BUCKET = "community-memes"
 SUPABASE_CHAT_BUCKET = "community-chat"
 SUPABASE_SCREEN_TIME_BUCKET = "screen-time-evidence"
-OPENAI_API_KEY = "<OpenAI API key for hobby coaching>"
-OPENAI_MODEL = "gpt-4o-mini"
+GEMINI_API_KEY = "<Google Gemini API key for hobby coaching>"
+GEMINI_MODEL = "gemini-2.5-flash"
 APP_ADMIN_PASSWORD = "<choose-a-long-unique-password>"
 COUNSELING_CENTER_NAME = "<your college counseling center>"
 COUNSELING_CENTER_PHONE = "<verified counseling center phone number>"
@@ -31,7 +33,7 @@ Replace the Supabase placeholders with the values from your project, use a long,
 
 Use the college's verified counseling contact details. After a user records Sad or Hopeless check-ins at least three times in the trailing seven days, the Mood tab shows a supportive banner with the configured number. Without a configured number, the banner encourages reaching out but does not invent contact details.
 
-The service-role key and OpenAI key are used only in the server-side Python app. The schema enables RLS on the tables and does not grant table access to anonymous users. The community meme bucket is public-read so uploaded community images can be displayed; screen-time evidence is stored in a private bucket and is not exposed on the leaderboard. Writes are performed server-side with the service-role key.
+The service-role key and Gemini API key are used only in the server-side Python app. The schema enables RLS on the tables and does not grant table access to anonymous users. The community meme bucket is public-read so uploaded community images can be displayed; screen-time evidence is stored in a private bucket and is not exposed on the leaderboard. Writes are performed server-side with the service-role key.
 
 ## Screen-time league and hobby coach
 
@@ -39,7 +41,7 @@ The screen-time league accepts one daily entry per pseudonymous user, with a PNG
 
 Logging in awards 10 points once per UTC day. The **Progress & Rewards** tab shows the login reward, daily activity progress, streaks, available points, and the reward shop. Supabase enforces one redemption per reward and checks the user's current points balance in a transaction; redeemed profile badges are shown in the progress and profile sections. In presentation demo mode, login points and redemptions are local to the current browser session and are not shared or persistent.
 
-The hobby coach uses the OpenAI Chat Completions API with `OPENAI_MODEL` and requires `OPENAI_API_KEY`. Hobby goals and conversation messages are stored in Supabase; each check-in is also sent to OpenAI to generate a reply. Tell users about this data flow, and do not enter sensitive information. The coach supports hobby learning and progress check-ins; it is not therapy or mental-health care.
+The hobby coach uses the Google Gemini `generateContent` API with `GEMINI_MODEL` and requires `GEMINI_API_KEY`. Create an API key in [Google AI Studio](https://aistudio.google.com/app/apikey) and add it to Streamlit Secrets. Hobby goals and conversation messages are stored in Supabase; each check-in is also sent to Gemini to generate a reply. Tell users about this data flow, and do not enter sensitive information. The coach supports hobby learning and progress check-ins; it is not therapy or mental-health care.
 
 Both features depend on the app's public nickname login, which is a pseudonym rather than authenticated identity. Anyone who knows a nickname may impersonate it. Do not use the app to store sensitive information.
 
