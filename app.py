@@ -1571,6 +1571,7 @@ RACER_HTML = """
 supabase_client = None
 SUPABASE_AVAILABLE = False
 SUPABASE_ERROR = None
+SUPABASE_CHECK_STAGE = "Supabase configuration"
 
 if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
     try:
@@ -1603,11 +1604,14 @@ if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
             "hobby_messages": "id,goal_id,user_id,role,content,created_at",
         }
         for table_name, columns in required_columns.items():
+            SUPABASE_CHECK_STAGE = f"table `{table_name}`"
             supabase_client.table(table_name).select(columns).limit(1).execute()
+        SUPABASE_CHECK_STAGE = "`get_game_leaderboard` function"
         supabase_client.rpc(
             "get_game_leaderboard",
             {"p_game_name": "rock-paper-scissors", "p_since": None},
         ).execute()
+        SUPABASE_CHECK_STAGE = "`get_screen_time_leaderboard` function"
         supabase_client.rpc(
             "get_screen_time_leaderboard",
             {
@@ -1617,9 +1621,11 @@ if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
                 ).isoformat()
             },
         ).execute()
+        SUPABASE_CHECK_STAGE = "`get_user_point_balance` function"
         supabase_client.rpc(
             "get_user_point_balance", {"p_user_id": "__schema_check__"}
         ).execute()
+        SUPABASE_CHECK_STAGE = "`redeem_point_reward` function"
         supabase_client.rpc(
             "redeem_point_reward",
             {"p_user_id": "__schema_check__", "p_reward_id": "__schema_check__"},
@@ -1627,7 +1633,21 @@ if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
         SUPABASE_AVAILABLE = True
     except Exception as error:
         supabase_client = None
-        SUPABASE_ERROR = str(error).replace(SUPABASE_SERVICE_ROLE_KEY, "[redacted]")
+        error_detail = str(error)
+        if SUPABASE_SERVICE_ROLE_KEY:
+            error_detail = error_detail.replace(SUPABASE_SERVICE_ROLE_KEY, "[redacted]")
+        if SUPABASE_URL:
+            error_detail = error_detail.replace(SUPABASE_URL, "[project URL]")
+        SUPABASE_ERROR = f"{SUPABASE_CHECK_STAGE}: {error_detail}"
+elif not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+    missing_secrets = []
+    if not SUPABASE_URL:
+        missing_secrets.append("SUPABASE_URL")
+    if not SUPABASE_SERVICE_ROLE_KEY:
+        missing_secrets.append("SUPABASE_SERVICE_ROLE_KEY")
+    SUPABASE_ERROR = (
+        "Missing Streamlit secret(s): " + ", ".join(missing_secrets)
+    )
 
 
 def save_community_meme(meme):
@@ -3236,7 +3256,12 @@ if not SUPABASE_AVAILABLE and not st.session_state.get("demo_mode", False):
         "shared scores are unavailable; community posts will only be saved for this session."
     )
     if SUPABASE_ERROR:
-        st.caption("Check the Supabase secrets and run the SQL setup script from the project.")
+        st.error(f"Setup check failed: {SUPABASE_ERROR}")
+        st.caption(
+            "Verify the Supabase URL and service_role key in Streamlit Settings → Secrets. "
+            "If the error names a table or function, rerun supabase_schema.sql in the "
+            "matching Supabase project, then reboot this app."
+        )
 inject_css()
 
 # Session State Initialization
